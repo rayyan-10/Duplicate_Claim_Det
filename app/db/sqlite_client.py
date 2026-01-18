@@ -36,6 +36,12 @@ class SQLiteClient:
             )
         """)
         
+        # Migration: Add user_id column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE claims ADD COLUMN user_id TEXT")
+        except sqlite3.OperationalError:
+            pass  # Column already exists
+        
         conn.commit()
         conn.close()
     
@@ -44,7 +50,8 @@ class SQLiteClient:
         claim_id: str,
         text: str,
         metadata: Optional[Dict[str, Any]] = None,
-        detection_result: Optional[Dict[str, Any]] = None
+        detection_result: Optional[Dict[str, Any]] = None,
+        user_id: Optional[str] = None
     ):
         """
         Insert a new claim into the database.
@@ -61,10 +68,20 @@ class SQLiteClient:
         metadata_json = json.dumps(metadata) if metadata else None
         result_json = json.dumps(detection_result) if detection_result else None
         
-        cursor.execute("""
-            INSERT INTO claims (id, text, metadata_json, detection_result)
-            VALUES (?, ?, ?, ?)
-        """, (claim_id, text, metadata_json, result_json))
+        # Check if user_id column exists
+        cursor.execute("PRAGMA table_info(claims)")
+        columns = [col[1] for col in cursor.fetchall()]
+        
+        if "user_id" in columns:
+            cursor.execute("""
+                INSERT INTO claims (id, text, metadata_json, detection_result, user_id)
+                VALUES (?, ?, ?, ?, ?)
+            """, (claim_id, text, metadata_json, result_json, user_id))
+        else:
+            cursor.execute("""
+                INSERT INTO claims (id, text, metadata_json, detection_result)
+                VALUES (?, ?, ?, ?)
+            """, (claim_id, text, metadata_json, result_json))
         
         conn.commit()
         conn.close()

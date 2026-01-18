@@ -50,4 +50,5 @@ class ClaimMetadata(BaseModel):
     amount: Optional[float] = None
     claim_type: Optional[str] = None
     name: Optional[str] = None
+    claim_number: Optional[str] = None
     raw_metadata: Dict[str, Any] = Field(default_factory=dict)

@@ -72,6 +72,13 @@ class MetadataExtractor:
         r'([A-Z][a-z]+\s+[A-Z][a-z]+)',  # Simple name pattern
     ]
     
+    CLAIM_NUMBER_PATTERNS = [
+        r'#?([A-Z]+-\d{4}-\d{3,})',  # AUTO-2024-001, POL-2024-123
+        r'claim\s+#?([A-Z]+-\d{4}-\d+)',  # claim #AUTO-2024-001
+        r'claim\s+number[:\s]+#?([A-Z]+-\d+[-]?\d*)',  # claim number: AUTO-2024-001
+        r'policy\s+number[:\s]+#?([A-Z]+-\d+)',  # policy number: AUTO-123
+    ]
+    
     @staticmethod
     def extract_date(text: str) -> Optional[str]:
         """Extract date from text."""
@@ -115,6 +122,15 @@ class MetadataExtractor:
         return None
     
     @staticmethod
+    def extract_claim_number(text: str) -> Optional[str]:
+        """Extract claim number from text (e.g., AUTO-2024-001, POL-12345)."""
+        for pattern in MetadataExtractor.CLAIM_NUMBER_PATTERNS:
+            match = re.search(pattern, text, re.IGNORECASE)
+            if match:
+                return match.group(1).strip().upper()  # Normalize to uppercase
+        return None
+    
+    @staticmethod
     def extract_metadata(text: str) -> Dict[str, Any]:
         """
         Extract all metadata from claim text.
@@ -130,6 +146,7 @@ class MetadataExtractor:
             amount=MetadataExtractor.extract_amount(text),
             claim_type=MetadataExtractor.extract_claim_type(text),
             name=MetadataExtractor.extract_name(text),
+            claim_number=MetadataExtractor.extract_claim_number(text),
             raw_metadata={}
         )
         

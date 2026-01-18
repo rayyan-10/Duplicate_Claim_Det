@@ -95,7 +95,8 @@ class ChromaDBClient:
         self,
         query_embedding: List[float],
         top_k: int = 5,
-        min_score: float = 0.0
+        min_score: float = 0.0,
+        user_id: Optional[str] = None
     ) -> List[Dict[str, Any]]:
         """
         Search for similar claims using embedding similarity.
@@ -127,10 +128,26 @@ class ChromaDBClient:
                 similarity_score = 1 - distance  # Convert distance to similarity
                 
                 if similarity_score >= min_score:
+                    claim_metadata = metadatas[idx] if metadatas else {}
+                    
+                    # Filter by user_id if provided (same user's claims only)
+                    if user_id:
+                        claim_user_id = claim_metadata.get("user_id")
+                        # Handle both string and JSON string metadata
+                        if isinstance(claim_user_id, str) and claim_user_id.startswith('{'):
+                            import json
+                            try:
+                                claim_user_id = json.loads(claim_user_id).get("user_id")
+                            except:
+                                claim_user_id = None
+                        
+                        if claim_user_id != user_id:
+                            continue  # Skip claims from different users
+                    
                     similar_claims.append({
                         "claim_id": claim_id,
                         "similarity_score": round(similarity_score, 4),
-                        "metadata": metadatas[idx] if metadatas else {},
+                        "metadata": claim_metadata,
                         "text": documents[idx] if documents else ""
                     })
         
